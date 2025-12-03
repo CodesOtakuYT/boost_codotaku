@@ -8,8 +8,8 @@ HttpException::HttpException(http::status status, std::string reason)
       reason_(reason) {
 }
 
-HttpsClient::HttpsClient(asio::any_io_executor executor, ssl::context &ssl_context, bool skip_verify)
-    : resolver_(executor), stream_(executor, ssl_context), skip_verify_(skip_verify) {
+HttpsClient::HttpsClient(asio::any_io_executor executor, ssl::context &ssl_context, const bool skip_verify)
+    : skip_verify_(skip_verify), resolver_(executor), stream_(executor, ssl_context) {
 }
 
 void HttpsClient::close() {

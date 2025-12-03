@@ -25,7 +25,7 @@ TEST(HttpsClientTest, GetJsonReturnsObject) {
                    [&client, url, &test_passed]() -> asio::awaitable<void> {
                        try {
                            // Use get_json to automatically parse JSON
-                           json::value jv = co_await client.get_json<json::value>(url);
+                           json::value jv = co_await client.get_json(url);
 
                            // Check that it’s an object and contains the "id" field
                            EXPECT_TRUE(jv.is_object());
