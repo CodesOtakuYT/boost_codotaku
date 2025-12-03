@@ -29,9 +29,7 @@ public:
 
 class TimeoutException final : public std::runtime_error {
 public:
-    explicit TimeoutException(const std::string &msg = "Request timed out")
-        : std::runtime_error(msg) {
-    }
+    explicit TimeoutException(const std::string &msg = "Request timed out");
 };
 
 

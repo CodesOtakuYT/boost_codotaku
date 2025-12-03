@@ -1,6 +1,5 @@
 #include "boost_codotaku/https_client.hpp"
 #include <gtest/gtest.h>
-#include <iostream>
 
 TEST(HttpsClientTest, GetJson) {
     asio::io_context io_context;
@@ -11,7 +10,7 @@ TEST(HttpsClientTest, GetJson) {
 
     asio::co_spawn(io_context,
                    [&client]() -> asio::awaitable<void> {
-                       urls::url url("https://jsonplaceholder.typicode.com/todos/1");
+                       const urls::url url("https://jsonplaceholder.typicode.com/todos/1");
                        auto json_response = co_await client.get_json<>(url);
 
                        EXPECT_TRUE(json_response.is_object());
@@ -22,7 +21,7 @@ TEST(HttpsClientTest, GetJson) {
 
                        co_return;
                    },
-                   [](std::exception_ptr ep) {
+                   [](const std::exception_ptr &ep) {
                        if (ep) {
                            try { std::rethrow_exception(ep); } catch (const std::exception &e) {
                                FAIL() << "Exception: " << e.what();
@@ -60,7 +59,7 @@ TEST(HttpsClientTest, PostJson) {
 
                        co_return;
                    },
-                   [](std::exception_ptr ep) {
+                   [](const std::exception_ptr &ep) {
                        if (ep) {
                            try { std::rethrow_exception(ep); } catch (const std::exception &e) {
                                FAIL() << "Exception: " << e.what();

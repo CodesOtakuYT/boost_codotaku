@@ -8,6 +8,9 @@ HttpException::HttpException(http::status status, std::string reason)
       reason_(reason) {
 }
 
+TimeoutException::TimeoutException(const std::string &msg) : std::runtime_error(msg) {
+}
+
 HttpsClient::HttpsClient(asio::any_io_executor executor, ssl::context &ssl_context, const bool skip_verify)
     : skip_verify_(skip_verify), resolver_(executor), stream_(executor, ssl_context) {
 }
