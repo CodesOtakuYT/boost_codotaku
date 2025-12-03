@@ -1,50 +1,73 @@
+#include "boost_codotaku/https_client.hpp"
 #include <gtest/gtest.h>
-#include <boost_codotaku/https_client.hpp>
-#include <boost/asio/io_context.hpp>
-#include <boost/asio/ssl/context.hpp>
-#include <boost/json.hpp>
-#include <boost/asio/co_spawn.hpp>
-#include <boost/asio/detached.hpp>
 #include <iostream>
 
-namespace asio = boost::asio;
-namespace ssl = asio::ssl;
-namespace urls = boost::urls;
-namespace json = boost::json;
+TEST(HttpsClientTest, GetJson) {
+    asio::io_context io_context;
+    ssl::context ssl_ctx(ssl::context::tls_client);
+    ssl_ctx.set_default_verify_paths();
 
-TEST(HttpsClientTest, GetJsonReturnsObject) {
-    asio::io_context io;
-    ssl::context ctx(ssl::context::tls_client);
+    HttpsClient client(io_context.get_executor(), ssl_ctx);
 
-    HttpsClient client(io.get_executor(), ctx, true);
+    asio::co_spawn(io_context,
+                   [&client]() -> asio::awaitable<void> {
+                       urls::url url("https://jsonplaceholder.typicode.com/todos/1");
+                       auto json_response = co_await client.get_json<>(url);
 
-    urls::url url("https://jsonplaceholder.typicode.com/todos/1");
-    bool test_passed = false;
+                       EXPECT_TRUE(json_response.is_object());
+                       auto &obj = json_response.as_object();
 
-    asio::co_spawn(io.get_executor(),
-                   [&client, url, &test_passed]() -> asio::awaitable<void> {
-                       try {
-                           // Use get_json to automatically parse JSON
-                           json::value jv = co_await client.get_json(url);
+                       EXPECT_TRUE(obj.contains("id"));
+                       EXPECT_EQ(obj["id"].as_int64(), 1);
 
-                           // Check that it’s an object and contains the "id" field
-                           EXPECT_TRUE(jv.is_object());
-                           EXPECT_TRUE(jv.as_object().contains("id"));
-                           EXPECT_TRUE(jv.as_object().contains("title"));
-
-                           test_passed = true;
-                       } catch (const std::exception &e) {
-                           std::cerr << "Coroutine exception: " << e.what() << std::endl;
-                           test_passed = false;
-                       } catch (...) {
-                           std::cerr << "Coroutine unknown exception" << std::endl;
-                           test_passed = false;
-                       }
                        co_return;
                    },
-                   asio::detached
+                   [](std::exception_ptr ep) {
+                       if (ep) {
+                           try { std::rethrow_exception(ep); } catch (const std::exception &e) {
+                               FAIL() << "Exception: " << e.what();
+                           }
+                       }
+                   }
     );
 
-    io.run();
-    EXPECT_TRUE(test_passed);
+    io_context.run();
+}
+
+TEST(HttpsClientTest, PostJson) {
+    asio::io_context io_context;
+    ssl::context ssl_ctx(ssl::context::tls_client);
+    ssl_ctx.set_default_verify_paths();
+
+    HttpsClient client(io_context.get_executor(), ssl_ctx);
+
+    asio::co_spawn(io_context,
+                   [&client]() -> asio::awaitable<void> {
+                       urls::url url("https://jsonplaceholder.typicode.com/posts");
+                       json::value body_json = {
+                           {"title", "Test"},
+                           {"body", "Test body"},
+                           {"userId", 42}
+                       };
+
+                       auto response_json = co_await client.post_json<>(url, body_json);
+                       EXPECT_TRUE(response_json.is_object());
+                       auto &obj = response_json.as_object();
+
+                       // jsonplaceholder returns only "id"
+                       EXPECT_TRUE(obj.contains("id"));
+                       EXPECT_GT(obj["id"].as_int64(), 0);
+
+                       co_return;
+                   },
+                   [](std::exception_ptr ep) {
+                       if (ep) {
+                           try { std::rethrow_exception(ep); } catch (const std::exception &e) {
+                               FAIL() << "Exception: " << e.what();
+                           }
+                       }
+                   }
+    );
+
+    io_context.run();
 }

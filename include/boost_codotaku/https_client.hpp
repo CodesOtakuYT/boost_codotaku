@@ -76,7 +76,7 @@ public:
 
         co_await (http_coro() || timeout_coro());
 
-        if (response.result() != http::status::ok) {
+        if (response.result() < http::status::ok || response.result() >= http::status::multiple_choices) {
             close();
             throw HttpException(response.result(), response.reason());
         }
